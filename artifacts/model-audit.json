@@ -1,0 +1,101 @@
+{
+  "source_file": "C:\\Users\\cds\\Documents\\Codex\\2026-11-29\\https-github-com-huse-b-git\\outputs\\小鲸_模型导入场景.blend",
+  "blender": "4.5.15 LTS",
+  "source": {
+    "vertices": 972263,
+    "triangles": 1954589,
+    "armatures": 0,
+    "actions": 0,
+    "shape_keys": 0,
+    "meshes": [
+      {
+        "name": "material",
+        "connected_components": 2,
+        "largest_components": [
+          {
+            "vertices": 965595,
+            "min": [
+              -0.42142701148986816,
+              -0.0,
+              -0.3386729955673218
+            ],
+            "max": [
+              0.40456199645996094,
+              1.0915180444717407,
+              0.2993530035018921
+            ]
+          },
+          {
+            "vertices": 6668,
+            "min": [
+              -0.18548700213432312,
+              1.036573052406311,
+              0.09616100043058395
+            ],
+            "max": [
+              0.026285000145435333,
+              1.1503289937973022,
+              0.1784600019454956
+            ]
+          }
+        ],
+        "materials": [
+          "Material"
+        ]
+      }
+    ]
+  },
+  "output": {
+    "file": "assets/whale.glb",
+    "bytes": 19838924,
+    "vertices": 54877,
+    "triangles": 119985,
+    "images": [
+      {
+        "name": "texture_pbr_20260108.jpeg",
+        "original_size": [
+          4096,
+          4096
+        ],
+        "size": [
+          2048,
+          2048
+        ]
+      },
+      {
+        "name": "texture_pbr_20260108_metallic.jpeg",
+        "original_size": [
+          4096,
+          4096
+        ],
+        "size": [
+          2048,
+          2048
+        ]
+      },
+      {
+        "name": "texture_pbr_20260108_normal.jpeg",
+        "original_size": [
+          4096,
+          4096
+        ],
+        "size": [
+          2048,
+          2048
+        ]
+      },
+      {
+        "name": "texture_pbr_20260108_roughness.jpeg",
+        "original_size": [
+          4096,
+          4096
+        ],
+        "size": [
+          2048,
+          2048
+        ]
+      }
+    ],
+    "height": 2.0
+  }
+}

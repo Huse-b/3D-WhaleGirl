@@ -9,10 +9,27 @@
 - docs/history/、reports/：旧会话设计、验收、三视角预览和迁移校验记录。
 - dist/WhaleGirl3D/：运行 tools/package_release.py 时使用的默认打包位置。
 
-原 C 盘工程、预览目录及 D:/WhaleGirl 暂保留为迁移回退副本，不再作为本项目的工作目录。
+本项目的工作目录为 D:/3D-WhaleGirl。原 C 盘工程、旧预览目录及 D:/WhaleGirl 在远端推送和迁移副本核验后清理。
 用户反馈的“点击穿透后模型卡死”已登记，本次仅迁移，按最新要求暂不诊断或修复该问题。
 
 这是接续旧会话的阶段验证版本。双击 launch.cmd 启动，无需安装 Godot、Python 或管理员权限。整个目录需要一起保留。
+
+## 从 GitHub 恢复
+
+本仓库使用 Git LFS 保存模型、大文件与便携运行工具。首次获取请依次执行：
+
+```powershell
+git lfs install
+git clone https://github.com/Huse-b/3D-WhaleGirl.git
+cd 3D-WhaleGirl
+git lfs pull
+.\setup.cmd
+.\launch.cmd
+```
+
+setup.cmd 只导入模型并生成本机缓存，不修改运行逻辑。后续启动直接运行 launch.cmd。
+当前可运行的 4.7.2 工具、已编译输入助手和启动器随仓库保存；完整旧版工程归档在 source-assets/archives。
+调试日志、着色器缓存、旧版运行工具对照文件和本机临时文件保留在 D 盘，不纳入源码仓库。
 
 ## 启动保护
 
