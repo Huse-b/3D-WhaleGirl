@@ -1,0 +1,7 @@
+.godot/
+.superpowers/
+assets/*.glb
+bin/*.exe
+artifacts/
+__pycache__/
+runtime/
