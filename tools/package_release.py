@@ -46,6 +46,11 @@ uid = ROOT/".godot"/"uid_cache.bin"
 if uid.exists():
     shutil.copy2(uid, TARGET/".godot"/uid.name)
 
+fixtures = TARGET/"artifacts"
+fixtures.mkdir()
+(fixtures/".gdignore").touch()
+shutil.copy2(ART/"model-audit.json", fixtures/"model-audit.json")
+
 reports = TARGET/"reports"
 reports.mkdir()
 for name in ["model-audit.json","native-smoke.json","focus-guard.json",
