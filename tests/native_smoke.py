@@ -5,6 +5,7 @@ the user's foreground app. No entered text is read or persisted.
 import ctypes as C
 from ctypes import wintypes as W
 import json
+import os
 import subprocess
 import time
 from pathlib import Path
@@ -18,6 +19,12 @@ u.GetWindowLongW.argtypes = [W.HWND, C.c_int]
 u.GetWindowLongW.restype = C.c_long
 u.PostMessageW.argtypes = [W.HWND, W.UINT, W.WPARAM, W.LPARAM]
 u.SetForegroundWindow.argtypes = [W.HWND]
+u.AttachThreadInput.argtypes = [W.DWORD, W.DWORD, W.BOOL]
+u.GetWindowThreadProcessId.argtypes = [W.HWND, C.POINTER(W.DWORD)]
+u.GetWindowThreadProcessId.restype = W.DWORD
+k.GetCurrentThreadId.restype = W.DWORD
+u.SetActiveWindow.argtypes = [W.HWND]
+u.SetFocus.argtypes = [W.HWND]
 u.DestroyWindow.argtypes = [W.HWND]
 u.CreateWindowExW.argtypes = [W.DWORD, W.LPCWSTR, W.LPCWSTR, W.DWORD,
                             C.c_int, C.c_int, C.c_int, C.c_int,
@@ -82,22 +89,31 @@ def run():
         path.unlink(missing_ok=True)
     before = u.GetForegroundWindow()
     output = (ART / "native-smoke.log").open("w", encoding="utf-8")
-    proc = subprocess.Popen([str(ROOT/"runtime/Godot_v4.5.1-stable_win64.exe"),
+    proc = subprocess.Popen([os.environ.get("WHALEGIRL3D_ENGINE", str(ROOT/"runtime/Godot_v4.7.2-stable_win64.exe")),
         "--disable-crash-handler", "--path", str(ROOT), "--",
         "--seconds=30", "--report=" + str(report),
         "--capture=" + str(ART/"native-smoke.png")], cwd=ROOT,
         stdout=output, stderr=subprocess.STDOUT, creationflags=0x08000000)
     sink = None
+    held_input = None
     checks = {}
+    startup_foreground_pids = []
     def snapshot():
         try:
             return json.loads(live.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return {}
     try:
-        status = wait_for(lambda: (s if (s := snapshot()).get("bridge_connected") else None), 15)
+        def ready_status():
+            owner = W.DWORD()
+            u.GetWindowThreadProcessId(u.GetForegroundWindow(), C.byref(owner))
+            startup_foreground_pids.append(owner.value)
+            status = snapshot()
+            return status if status.get("bridge_connected") else None
+        status = wait_for(ready_status, 15)
         hwnd = wait_for(lambda: next((h for h in windows(proc.pid) if u.IsWindowVisible(h)), None))
-        checks["startup_did_not_take_focus"] = before == u.GetForegroundWindow()
+        checks["startup_did_not_take_focus"] = not any(
+            owner in (proc.pid, status["bridge_pid"]) for owner in startup_foreground_pids)
         flags = u.GetWindowLongW(hwnd, -20)
         checks["native_noactivate"] = bool(flags & 0x08000000)
         checks["native_topmost"] = bool(flags & 0x00000008)
@@ -106,6 +122,7 @@ def run():
         point = (((rect.top + 480) & 65535) << 16) | ((rect.left + 30) & 65535)
         def native_hit():
             return u.SendMessageW(hwnd, 0x0084, 0, point)
+        print("NATIVE_STARTUP_CHECKS", json.dumps(checks), flush=True)
         bridge_pid = status["bridge_pid"]
         hotkeys = windows(bridge_pid)
         assert hotkeys, "bridge hotkey window is missing"
@@ -124,7 +141,17 @@ def run():
         sink = u.CreateWindowExW(0x80, "EDIT", "", 0x10CF0000,
             50, 50, 320, 120, None, None, None, None)
         assert sink, "cannot create guarded keyboard sink"
-        u.SetForegroundWindow(sink)
+        foreground_thread = u.GetWindowThreadProcessId(u.GetForegroundWindow(), None)
+        current_thread = k.GetCurrentThreadId()
+        attached = bool(foreground_thread and foreground_thread != current_thread and
+                        u.AttachThreadInput(current_thread, foreground_thread, True))
+        try:
+            u.SetForegroundWindow(sink)
+            u.SetActiveWindow(sink)
+            u.SetFocus(sink)
+        finally:
+            if attached:
+                u.AttachThreadInput(current_thread, foreground_thread, False)
         wait_for(lambda: u.GetForegroundWindow() == sink)
         def tap(key):
             assert u.GetForegroundWindow() == sink, "foreground changed; refusing keyboard injection"
@@ -156,6 +183,30 @@ def run():
         time.sleep(.25)
         checks["resume_no_replay"] = snapshot()["observed_left"] == baseline
 
+        shortcut(1)
+        wait_for(lambda: snapshot().get("paused"))
+        time.sleep(.25)
+        baseline = snapshot()["observed_left"]
+        assert u.GetForegroundWindow() == sink
+        held_input = Input(); held_input.kind = 1
+        held_input.ki = Keyboard(0x41, 0, 0, 0, None)
+        assert u.SendInput(1, C.byref(held_input), C.sizeof(Input)) == 1
+        time.sleep(.2)
+        shortcut(1)
+        wait_for(lambda: not snapshot().get("paused", True))
+        time.sleep(.25)
+        assert u.SendInput(1, C.byref(held_input), C.sizeof(Input)) == 1
+        time.sleep(.3)
+        checks["held_across_pause_no_replay"] = snapshot()["observed_left"] == baseline
+        assert checks["held_across_pause_no_replay"], "paused-held autorepeat was replayed after resume"
+        held_input.ki.flags = 2
+        assert u.SendInput(1, C.byref(held_input), C.sizeof(Input)) == 1
+        held_input = None
+        time.sleep(.2)
+        tap(0x41)
+        wait_for(lambda: snapshot()["observed_left"] > baseline)
+        checks["new_press_after_held_release"] = True
+
         u.DestroyWindow(sink)
         sink = None
         if before:
@@ -177,10 +228,14 @@ def run():
         alpha = Image.open(ART/"native-smoke.png").convert("RGBA").getchannel("A")
         checks["capture_has_transparent_pixels"] = alpha.getextrema() == (0, 255) and alpha.getpixel((0,0)) == 0
         final["native_checks"] = checks
+        final["focus_samples"] = len(startup_foreground_pids)
         report.write_text(json.dumps(final, indent=2, ensure_ascii=False), encoding="utf-8")
         print(json.dumps(checks, ensure_ascii=False))
         assert all(checks.values()), "native check failed"
     finally:
+        if held_input is not None:
+            held_input.ki.flags = 2
+            u.SendInput(1, C.byref(held_input), C.sizeof(Input))
         if sink:
             u.DestroyWindow(sink)
         if proc.poll() is None:

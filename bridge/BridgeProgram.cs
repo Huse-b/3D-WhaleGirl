@@ -116,7 +116,11 @@ namespace WhaleGirl
                     if (values.Length != 4 || values[0] != "STATE" || values[1] != token) continue;
                     if ((values[2] != "0" && values[2] != "1") || (values[3] != "0" && values[3] != "1")) continue;
                     bool paused = values[2] == "1";
-                    if (pause.Checked != paused) hook.Enabled = !paused;
+                    if (pause.Checked != paused)
+                    {
+                        if (!paused) hook.ResetState();
+                        hook.Enabled = !paused;
+                    }
                     pause.Checked = paused;
                     pass.Checked = values[3] == "1";
                 }

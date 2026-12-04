@@ -33,6 +33,9 @@ var observed_right := 0
 var last_live := 0.0
 var observed_commands: Array[String] = []
 
+func _enter_tree() -> void:
+	get_window().unfocusable = true
+
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--report="):
@@ -49,10 +52,10 @@ func _ready() -> void:
 	Engine.max_fps = 30
 	get_window().title = "WhaleGirl3D Prototype"
 	get_viewport().transparent_bg = true
-	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_TRANSPARENT, true)
-	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
-	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_ALWAYS_ON_TOP, true)
-	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
+	get_window().transparent = true
+	get_window().borderless = true
+	get_window().always_on_top = true
+	get_window().unfocusable = true
 	var screen_rect := DisplayServer.screen_get_usable_rect()
 	DisplayServer.window_set_position(screen_rect.position + screen_rect.size - Vector2i(470, 570))
 	token = Crypto.new().generate_random_bytes(16).hex_encode()
@@ -193,7 +196,7 @@ func _process(delta: float) -> void:
 	if state == null:
 		return
 	elapsed += delta
-	if elapsed > 2.0:
+	if diagnostic and elapsed > 2.0:
 		frame_times.append(delta * 1000)
 	while udp.get_available_packet_count() > 0:
 		var bytes := udp.get_packet()
@@ -240,7 +243,7 @@ func _process(delta: float) -> void:
 		last_live = elapsed
 		var live := FileAccess.open(report_path + ".live.json", FileAccess.WRITE)
 		if live:
-			live.store_string(JSON.stringify({"bridge_pid": bridge_pid, "bridge_connected": state.connected, "paused": state.paused, "observed_left": observed_left, "observed_right": observed_right, "pass_through": state.pass_through, "window_pass_flag": DisplayServer.window_get_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH), "commands": observed_commands}))
+			live.store_string(JSON.stringify({"game_pid": OS.get_process_id(), "bridge_pid": bridge_pid, "bridge_connected": state.connected, "paused": state.paused, "observed_left": observed_left, "observed_right": observed_right, "pass_through": state.pass_through, "window_pass_flag": DisplayServer.window_get_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH), "commands": observed_commands}))
 	if finish_after > 0.0 and elapsed >= finish_after:
 		finish_after = 0.0
 		_finish_diagnostic()
@@ -268,6 +271,7 @@ func _finish_diagnostic() -> void:
 		capture.save_png(capture_path)
 	if not report_path.is_empty():
 		var report := {
+			"engine_version": Engine.get_version_info().string,
 			"display_server": DisplayServer.get_name(),
 			"model_loaded": is_instance_valid(model),
 			"transparent_viewport": get_viewport().transparent_bg,
