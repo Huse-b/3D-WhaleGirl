@@ -5,3 +5,9 @@ bin/*.exe
 artifacts/
 __pycache__/
 runtime/
+
+# Relocated archives and generated release output
+/legacy/
+/source-assets/
+/reports/
+/dist/

@@ -1,5 +1,17 @@
 # 小鲸实时 3D 原型
 
+项目已迁移到 D:/3D-WhaleGirl，后续开发和启动以此目录为准。双击根目录 launch.cmd 启动。
+
+- 根目录：当前 3D 项目源码、Git 历史、模型、运行工具及测试。
+- source-assets/original/：原始 FBX、GIF 和 MP4。
+- source-assets/imported/：包含原始贴图的 Blender 场景。
+- legacy/WhaleGirl/：旧版 2D 工程及原有未提交修改、Git 历史和资源的完整副本。
+- docs/history/、reports/：旧会话设计、验收、三视角预览和迁移校验记录。
+- dist/WhaleGirl3D/：运行 tools/package_release.py 时使用的默认打包位置。
+
+原 C 盘工程、预览目录及 D:/WhaleGirl 暂保留为迁移回退副本，不再作为本项目的工作目录。
+用户反馈的“点击穿透后模型卡死”已登记，本次仅迁移，按最新要求暂不诊断或修复该问题。
+
 这是接续旧会话的阶段验证版本。双击 launch.cmd 启动，无需安装 Godot、Python 或管理员权限。整个目录需要一起保留。
 
 ## 启动保护

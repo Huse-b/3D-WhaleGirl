@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "artifacts"
-TARGET = ROOT.parent.parent / "outputs" / "WhaleGirl3D"
+TARGET = ROOT / "dist" / "WhaleGirl3D"
 if TARGET.exists() and any(TARGET.iterdir()):
     raise SystemExit("Refusing to overwrite an existing delivery: " + str(TARGET))
 
